@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HPO SCORES Analyzer Suite</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18, React DOM 18, and Babel Standalone for client-side JSX compilation -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
+
+  <style>
+    /* Printing Layout Overrides */
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: white !important;
+        color: black !important;
+        font-size: 11pt !important;
+      }
+      #app-viewport {
+        padding-top: 0 !important;
+        background: transparent !important;
+        display: block !important;
+        overflow: visible !important;
+        height: auto !important;
+        min-height: auto !important;
+      }
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      #platform-workspace {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      #page-final-container, #hpo-final-analysis-root {
+        display: block !important;
+        overflow: visible !important;
+        width: 100% !important;
+      }
+      .printable-hide {
+        display: none !important;
+      }
+      .printable-show {
+        display: block !important;
+      }
+      .printable-report-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        background: white !important;
+      }
+      header, footer, nav, aside, #dev-bottom-watermark {
+        display: none !important;
+      }
+    }
+
+    .printable-show {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div id="root"></div>
+
+  <!-- React application in client-side Babel script -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- STATIC DATA (From data.ts) ---
+    const hpoDetailedDescription = {
+      title: "High Performing Organization (HPO) & Model SCORES",
+      source: 'Ken Blanchard, "Leading at a Higher Level"',
+      overview: "High Performing Organization (HPO) atau Organisasi Berkinerja Tinggi didefinisikan sebagai perusahaan atau lembaga yang secara konsisten mampu menghasilkan hasil kerja yang luar biasa dalam jangka waktu yang lama, sekaligus mempertahankan tingkat kepuasan manusia (human satisfaction) dan komitmen yang sangat tinggi untuk mencapai kesuksesan bersama.",
+      tripleBottomLine: {
+        title: "The Triple Bottom Line: Target yang Benar",
+        description: "Organisasi HPO tidak hanya mementingkan keuntungan finansial jangka pendek (Wall Street mindset), melainkan memfokuskan energi pada tiga garis bawah dasar:",
+        items: [
+          {
+            label: "Provider of Choice (Penyedia Pilihan)",
+            description: "Mampu mempertahankan loyalitas pelanggan dengan memberikan 'Legendary Service' sehingga mengubah pelanggan biasa menjadi 'Raving Fans' (penggemar fanatik) yang aktif merekomendasikan bisnis kita."
+          },
+          {
+            label: "Employer of Choice (Pemberi Kerja Pilihan)",
+            description: "Menarik dan mempertahankan talenta terbaik melalui lingkungan kerja yang memberdayakan (empowered), saling menghargai, memfasilitasi pengembangan diri, dan membuat karyawan merasa kontribusinya berharga."
+          },
+          {
+            label: "Investment of Choice (Investasi Pilihan)",
+            description: "Mendapatkan kepercayaan serta dukungan berkelanjutan dari investor, pemilik, atau pemberi dana melalui kinerja yang berintegritas, kepemimpinan yang solid, dan ketahanan organisasi yang teruji."
+          }
+        ]
+      },
+      scoresAcronym: {
+        title: "6 Karakteristik Utama Model SCORES",
+        description: "Hasil penelitian panjang dari Drs. Don Carew, Fay Kandarian, Eunice Parisi-Carew, dan Jesse Stoner menunjukkan bahwa setiap organisasi berkinerja tinggi yang berkelanjutan harus menunjukkan kekuatan di enam elemen berikut:",
+        items: [
+          {
+            code: "S",
+            name: "Shared Information and Open Communication",
+            translation: "Berbagi Informasi & Komunikasi Terbuka",
+            desc: "Informasi yang dibutuhkan untuk mengambil keputusan yang berdasar selalu tersedia secara luas bagi semua orang. Pengaliran data yang transparan menumbuhkan rasa kepemilikan (ownership) dan membangun kepercayaan yang tinggi di antara karyawan, serta meminimalkan sikap ego-sektoral."
+          },
+          {
+            code: "C",
+            name: "Compelling Vision",
+            translation: "Visi yang Memikat (Tujuan & Nilai-Nilai)",
+            desc: "Sebuah visi yang memikat mencakup tiga unsur penting: tujuan utama yang mulia (significant purpose), bayangan masa depan yang jelas jika sukses (picture of the future), dan nilai-nilai terpandu (clear, rank-ordered values). Ketika semua orang melangkah ke arah yang sama, tercipta budaya kerja yang sangat fokus."
+          },
+          {
+            code: "O",
+            name: "Ongoing Learning",
+            translation: "Pembelajaran Berkelanjutan",
+            desc: "Organisasi secara konstan meningkatkan kapabilitasnya melalui sistem pembelajaran terpadu, baik secara individual maupun kolektif. Kesalahan dipandang sebagai data penting untuk dianalisis guna inovasi masa depan, bukan bahan untuk mencari kambing hitam."
+          },
+          {
+            code: "R",
+            name: "Relentless Focus on Customer Results",
+            translation: "Fokus Setia pada Hasil Pelanggan",
+            desc: "Organisasi selalu menempatkan kacamata pelanggan sebagai acuan mengukur kesuksesan kualitas produk dan jasanya. Segala proses operasional didisain demi memudahkan dan memuaskan pelanggan, serta memberikan respons secepat mungkin."
+          },
+          {
+            code: "E",
+            name: "Energizing Systems and Structures",
+            translation: "Sistem & Struktur yang Menggairahkan",
+            desc: "Struktur, prosedur, metrik penilaian kerja, dan sistem penghargaan dirancang secara selaras untuk mempermudah karyawan melakukan pekerjaannya dengan baik, bukan malah mempersulitnya dengan birokrasi berbelit-belit yang membingungkan."
+          },
+          {
+            code: "S",
+            name: "Shared Power and High Involvement",
+            translation: "Pembagian Kekuasaan & Keterlibatan Tinggi",
+            desc: "Kekuasaan dan pengambilan keputusan tidak ditimbun rapat di puncak hierarki, melainkan didistribusikan secara inklusif di seluruh lini organisasi. Kerja tim, kolaborasi, dan kemandirian karyawan dalam menyelesaikan masalah pelanggan adalah kunci utamanya."
+          }
+        ]
+      },
+      leadershipEngine: {
+        title: "Kepemimpinan Sebagai Penggerak (The Engine)",
+        description: "Jika HPO adalah tujuannya, maka Kepemimpinan adalah mesin pendorongnya. Karakteristik utama pemimpin dalam organisasi berkinerja tinggi adalah:",
+        points: [
+          "Servant Leadership (Kepemimpinan Pelayan): Pemimpin sadar bahwa kepemimpinan bukanlah tentang dilayani (self-serving) melainkan untuk melayani kebutuhan tim agar mereka dapat berprestasi secara mandiri.",
+          "Partnering for Performance: Membina hubungan kolaboratif berdasarkan kepercayaan mutlak, membantu anggota tim mendapatkan nilai 'A' melalui bimbingan (coaching) dan penyelarasan gaya kepemimpinan sesuai tingkat kedewasaan tugas.",
+          "Menghilangkan Hambatan: Pemimpin bertindak sebagai fasilitator yang aktif mensiasati jalannya birokrasi, mencukupi sumber daya kerja, dan mendengarkan keluhan bawahan tanpa bersikap defensif."
+        ]
+      }
+    };
+
+    const scoreCategories = [
+      {
+        id: "S1",
+        code: "S",
+        title: "Shared Information",
+        fullTitle: "Shared Information and Open Communication",
+        description: "Mengukur keterbukaan aliran informasi, transparansi rencana kerja, serta kemudahan akses data operasional bagi seluruh tingkatan karyawan untuk menumbuhkan rasa kepemilikan.",
+        questions: [
+          {
+            id: 1,
+            text: "Karyawan memiliki akses yang mudah terhadap informasi yang mereka butuhkan untuk melakukan pekerjaan mereka secara efektif.",
+            textEn: "People have easy access to the information they need to do their job effectively."
+          },
+          {
+            id: 2,
+            text: "Berbagai rencana, keputusan, dan langkah strategis dikomunikasikan secara terbuka sehingga dipahami dengan jelas oleh seluruh anggota organisasi.",
+            textEn: "Plans and decisions are communicated so that they are clearly understood."
+          }
+        ]
+      },
+      {
+        id: "C",
+        code: "C",
+        title: "Compelling Vision",
+        fullTitle: "Compelling Vision: Purpose and Values",
+        description: "Mengukur keselarasan kepemimpinan dan komitmen antusias seluruh anggota organisasi di sekitar visi masa depan, maksud kehadiran mulia organisasi, serta nilai-nilai inti bersama.",
+        questions: [
+          {
+            id: 3,
+            text: "Kepemimpinan dalam organisasi kami berjalan secara selaras dan konsisten di sekitar visi murni dan nilai-nilai yang disepakati bersama.",
+            textEn: "Leadership in your organization is aligned around a shared vision and values."
+          },
+          {
+            id: 4,
+            text: "Seluruh anggota organisasi menunjukkan gairah (passion), dedikasi, serta rasa bangga yang tinggi terhadap tujuan mulia dan visi masa depan perusahaan.",
+            textEn: "The people in your organization have passion around a shared purpose and values."
+          }
+        ]
+      },
+      {
+        id: "O",
+        code: "O",
+        title: "Ongoing Learning",
+        fullTitle: "Ongoing Learning",
+        description: "Mengukur dukungan organisasi terhadap proses pengembangan kompetensi diri secara konstan serta kegesitan beradaptasi dengan mengadopsi hikmah-hikmah pembelajaran baru ke dalam sistem bisnis standar.",
+        questions: [
+          {
+            id: 5,
+            text: "Setiap individu di organisasi didukung penuh secara aktif dalam pengembangan keterampilan baru, keahlian khusus, maupun peningkatan kompetensi.",
+            textEn: "People in your organization are actively supported in the development of new skills and competencies."
+          },
+          {
+            id: 6,
+            text: "Organisasi kami terus-menerus merangkul, membagikan, dan menerapkan pembelajaran serta metode inovasi baru ke dalam prosedur operasional sehari-hari.",
+            textEn: "Your organization continually incorporates new learning into standard ways of doing business."
+          }
+        ]
+      },
+      {
+        id: "R",
+        code: "R",
+        title: "Relentless Focus",
+        fullTitle: "Relentless Focus on Customer Results",
+        description: "Mengukur komitmen organisasi dalam menomorsatukan standar pelayanan tertinggi untuk kepuasan pelanggan, serta efektivitas desain proses bisnis dari perspektif kemudahan pelanggan.",
+        questions: [
+          {
+            id: 7,
+            text: "Semua orang di organisasi kami antusias mempertahankan serta menjunjung tinggi standar kualitas produk dan tingkat pelayanan prima yang terbaik.",
+            textEn: "Everyone in your organization maintains the highest standards of quality and service."
+          },
+          {
+            id: 8,
+            text: "Seluruh sistem operasional dan alur kerja didisain secara khusus untuk memudahkan pelanggan melakukan urusan bisnis dengan organisasi kami.",
+            textEn: "All work processes are designed to make it easier for your customers to do business with you."
+          }
+        ]
+      },
+      {
+        id: "E",
+        code: "E",
+        title: "Energizing Systems",
+        fullTitle: "Energizing Systems and Structures",
+        description: "Mengukur keselarasan sistem internal, birokrasi, dan praktik organisasi dalam menyokong pencapaian visi kerja, sekaligus mempermudah karyawan menyelesaikan tugasnya.",
+        questions: [
+          {
+            id: 9,
+            text: "Sistem, struktur, serta praktik formal dan informal dalam organisasi saling terintegrasi dan selaras untuk mendukung arahan strategis."
+          },
+          {
+            id: 10,
+            text: "Sistem, struktur, dan prosedur kerja yang berlaku memudahkan karyawan dalam menyelesaikan pekerjaan mereka tanpa hambatan birokrasi yang berbelit-belit."
+          }
+        ]
+      },
+      {
+        id: "S",
+        code: "S_Power",
+        title: "Shared Power",
+        fullTitle: "Shared Power and High Involvement",
+        description: "Mengukur tingkat partisipasi, pendelegasian wewenang secara sehat, kerja sama tim, serta kebebasan anggota organisasi untuk memengaruhi jalannya pengambilan keputusan penting.",
+        questions: [
+          {
+            id: 11,
+            text: "Setiap orang dalam organisasi memiliki ruang kerja yang aman dan kesempatan nyata untuk memengaruhi keputusan penting yang berdampak pada diri mereka.",
+            textEn: "People have an opportunity to influence decisions that affect them."
+          },
+          {
+            id: 12,
+            text: "Tim-tim kerja dimanfaatkan secara efektif sebagai penggerak utama untuk menyelesaikan pekerjaan, mematangkan rencana kerja, dan memecahkan hambatan."
+          }
+        ]
+      },
+      {
+        id: "L",
+        code: "L",
+        title: "Leadership",
+        fullTitle: "Servant Leadership (Supplemental)",
+        description: "Mengukur mentalitas pemimpin di mana kepemimpinan didasari oleh keinginan tulus untuk melayani kemajuan orang lain, serta keaktifan pemimpin dalam membongkar sekat-sekat penghambat kerja.",
+        questions: [
+          {
+            id: 13,
+            text: "Para pemimpin di organisasi kami memahami bahwa memimpin adalah tentang melayani kebutuhan tim (servant leadership), bukan tentang menuntut dilayani.",
+            textEn: "Leaders think that leading is about serving, not being served."
+          },
+          {
+            id: 14,
+            text: "Para pemimpin secara proaktif merobohkan sekat birokrasi dan hambatan sarana kerja demi memampukan bawahan fokus melayani pelanggan dengan maksimal.",
+            textEn: "Leaders remove barriers to help people focus on their work and their customers."
+          }
+        ]
+      }
+    ];
+
+    function getInterpretation(categoryScore) {
+      if (categoryScore >= 12 && categoryScore <= 14) {
+        return {
+          status: 'High Performing',
+          statusIndo: 'Kinerja Tinggi',
+          analysis: 'Hasil skor menunjukkan keunggulan yang nyata. Elemen ini berjalan dengan prima dalam membangun budaya HPO. Pertahankan fokus jangka panjang, bagikan praktik terbaik ini kepada unit lainnya, dan pastikan tidak jatuh ke dalam kenyamanan ego sektoral.'
+        };
+      } else if (categoryScore >= 9 && categoryScore <= 11) {
+        return {
+          status: 'Average',
+          statusIndo: 'Rata-rata',
+          analysis: 'Elemen ini dinilai berada di kategori sedang/cukup solid. Ada peluang nyata untuk mengoptimalkannya dengan memperjelas prosedur, memperpendek rantai koordinasi, dan meningkatkan dialog dua arah di antara pemimpin dan pelaksana.'
+        };
+      } else {
+        return {
+          status: 'Opportunity for Improvement',
+          statusIndo: 'Perlu Perbaikan',
+          analysis: 'Skor ini menandakan titik hambatan kritis (critical bottleneck). Diperlukan tindakan perbaikan kuratif segera seperti pelatihan mendalam, perombakan prosedur kerja, penataan ulang sasaran terpandu, atau evaluasi komparatif gaya kepemimpinan lapangan.'
+        };
+      }
+    }
+
+    function generateInterpretationText(categoryCode, score) {
+      const base = getInterpretation(score);
+      let specificAdvice = "";
+      
+      switch(categoryCode) {
+        case "S": 
+          if (score < 9) {
+            specificAdvice = " Mulailah dengan mengizinkan sharing informasi anggaran sederhana atau dashboard mingguan di tim. Informasi membuat orang bertindak bertanggung jawab.";
+          } else if (score < 12) {
+            specificAdvice = " Selaraskan saluran komunikasi agar keputusan rapat puncak terdengar sama hingga ke level staf operasional terbawah.";
+          } else {
+            specificAdvice = " Transparansi Anda sangat hebat, pertahankan rasa keterbukaan ini untuk mencegah munculnya mentalitas 'bukan urusan saya'.";
+          }
+          break;
+        case "C": 
+          if (score < 9) {
+            specificAdvice = " Ada kesenjangan pemahaman visi. Rumuskan ulang maksud keberadaan tim Anda secara humanis (seperti filosofi 'we make memories' di Disney/Give Kids the World).";
+          } else if (score < 12) {
+            specificAdvice = " Nilai-nilai terpandu perlu diranking berkala untuk memandu keputusan di kala terjadi konflik kepentingan operasional.";
+          } else {
+            specificAdvice = " Visi menjadi roh yang menjiwai setiap langkah kerja. Rayakan pencapaian visioner karyawan secara berkala.";
+          }
+          break;
+        case "O": 
+          if (score < 9) {
+            specificAdvice = " Budaya menyalahkan kegagalan masih menghambat. Deklarasikan hak membuat kesalahan bagi eksperimen kecil, dukung training eksternal berkala.";
+          } else if (score < 12) {
+            specificAdvice = " Tingkatkan transfer pengetahuan antar karyawan senior dan junior melalui forum sharing terstruktur pasca-training.";
+          } else {
+            specificAdvice = " Selamat, organisasi Anda sangat lincah. Dorong inovasi yang meruntuhkan kemandekan bisnis masa lalu secara sehat.";
+          }
+          break;
+        case "R": 
+          if (score < 9) {
+            specificAdvice = " Mulailah mengevaluasi keluhan pelanggan dengan empati utuh. Balikkan piramida kepemimpinan agar CS berada di puncak kendali pertolongan.";
+          } else if (score < 12) {
+            specificAdvice = " Desain ulang proses kerja Anda dengan cara pandang dari luar (outdoor-in) untuk memudahkan urusan pelanggan.";
+          } else {
+            specificAdvice = " Hubungan emosional dengan pelanggan sangat istimewa. Pelanggan Anda telah bertransformasi menjadi divisi pemasaran gratis Anda (Raving Fans).";
+          }
+          break;
+        case "E": 
+          if (score < 9) {
+            specificAdvice = " Sistem operasional Anda tampaknya menghambat produktivitas karyawan. Pangkas formulir berulang dan minimalkan persetujuan bertingkat.";
+          } else if (score < 12) {
+            specificAdvice = " Sinkronkan indikator kesuksesan KPI individu agar mendukung sinergi sasaran strategis, bukan saling beradu.";
+          } else {
+            specificAdvice = " Sistem internal menyokong kelancaran kinerja dengan sempurna tanpa birokrasi yang membelenggu kreativitas.";
+          }
+          break;
+        case "S2":
+        case "S_Power": 
+          if (score < 9) {
+            specificAdvice = " Atasan masih mengontrol terlalu ketat (leave-alone-then-zap). Berdayakan tim kecil mandiri dengan batas wewenang persetujuan yang disepakati.";
+          } else if (score < 12) {
+            specificAdvice = " Optimalkan kolaborasi silang antar divisi untuk menyelesaikan proyek kompleks dengan struktur tim ad-hoc.";
+          } else {
+            specificAdvice = " Pembagian daya kerja sangat mengagumkan. Staf Anda bekerja mandiri penuh percaya diri selayaknya penunggang elang.";
+          }
+          break;
+        case "L": 
+          if (score < 9) {
+            specificAdvice = " Pemimpin perlu mengubah paradigma dari mengawasi ketat menjadi melayani kebutuhan tim (Servant Leadership).";
+          } else if (score < 12) {
+            specificAdvice = " Latih pemimpin lapangan untuk menguasai keterampilan Coaching dan cara meranking konflik nilai saat mendesak.";
+          } else {
+            specificAdvice = " Kepemimpinan melayani telah terinternalisasi secara otentik, memicu gairah kerja luar biasa di sekeliling Anda.";
+          }
+          break;
+      }
+      
+      return base.analysis + specificAdvice;
+    }
+
+    // --- SVG SVGs (Lucide-style React icons mapped to raw XML/SVGs) ---
+    const Icons = {
+      BookOpen: () => <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>,
+      ClipboardCheck: () => <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>,
+      TrendingUp: () => <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>,
+      Lock: (props) => <svg className={`h-4 w-4 ${props.className || ''}`} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>,
+      KeyRound: (props) => <svg className={`h-8 w-8 ${props.className || ''}`} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m-2-2a2 2 0 00-2 2m2-2V5a2 2 0 10-4 0v2m4 0h1.5a1 1 0 011 1v.5a2.5 2.5 0 01-5 0V8a1 1 0 011-1H15zm-6 3a6 6 0 11-8 0 6 6 0 018 0zM3 15v3a1 1 0 001 1h3" /></svg>,
+      LogOut: () => <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>,
+      ChevronDown: () => <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>,
+      ChevronUp: () => <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></svg>,
+      Trash2: () => <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>,
+      Save: () => <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>,
+      RotateCcw: () => <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" /></svg>,
+      Info: () => <svg className="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+      CheckCircle2: () => <svg className="h-5 w-5 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+      AlertCircle: () => <svg className="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>,
+      User: () => <svg className="h-5 w-5 text-blue-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>,
+      Briefcase: () => <svg className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>,
+      Building: () => <svg className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>,
+      Star: () => <svg className="h-4 w-4 text-amber-500 fill-amber-500/25" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.907c.961 0 1.36 1.238.577 1.815l-3.97 2.887a1 1 0 00-.364 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.971-2.887a1 1 0 00-1.176 0l-3.97 2.887c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.364-1.118l-3.97-2.887c-.784-.57-.38-1.815.577-1.815h4.907a1 1 0 00.95-.69l1.519-4.674z" /></svg>,
+      Compass: () => <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 11c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm0 0c0 1.105 1.343 2 3 2s3-.895 3-2-1.343-2-3-2-3 .895-3 2z" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 2a10 10 0 100 20 10 10 0 000-20z" /></svg>,
+      Award: () => <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>,
+      Heart: () => <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>,
+      ChevronRight: () => <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>,
+      Printer: () => <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>,
+      Sparkles: () => <svg className="h-4 w-4 text-blue-650" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>,
+      Target: () => <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806" /></svg>
+    };
+
+    // --- COMPONENT 1: HPOExplanation ---
+    function HPOExplanation({ onNavigateToSurvey, onExitSession, isSessionUnlocked }) {
+      const [activeTab, setActiveTab] = useState('overview');
+
+      return (
+        <div className="space-y-8" id="hpo-explanation-root">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 to-slate-950 p-8 text-white shadow-xl md:p-12">
+            <div className="relative z-10 max-w-4xl space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-semibold tracking-wider text-blue-300 uppercase">
+                LANDING AT A HIGHER LEVEL
+              </span>
+              <h1 className="font-sans text-3xl font-extrabold tracking-tight md:text-5xl">
+                High Performing Organization (HPO)
+              </h1>
+              <p className="text-lg text-slate-300 md:text-xl">
+                Kerangka Kerja Transformasi Bisnis Menuju Standar Unggul Berkelanjutan berbasis Model <strong className="text-blue-400 font-bold">SCORES™</strong> oleh <strong className="text-white">Ken Blanchard</strong>.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-4 text-xs font-mono text-slate-300">
+                <span className="flex items-center gap-1">
+                  <Icons.BookOpen /> Sumber Utama: Leading at a Higher Level
+                </span>
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-400 hidden sm:inline" />
+                <span className="flex items-center gap-1">
+                  <Icons.Award /> Edisi Revisi & Diperluas
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {isSessionUnlocked && onExitSession && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 text-xs font-semibold text-blue-900 leading-relaxed">
+              <div className="flex items-center gap-2">
+                <span className="text-sm">🔑</span>
+                <span><strong>Status Sesi Terproteksi Aktif:</strong> Anda dapat mengakses seluruh halaman fitur diagnostic. Jika tidak aktif lebih dari 30 detik atau layar ditutup, sesi akan dikunci demi keamanan.</span>
+              </div>
+              <button
+                onClick={onExitSession}
+                className="flex items-center gap-1.5 px-3 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-white font-bold transition border-none cursor-pointer text-xs shrink-0"
+              >
+                <Icons.LogOut />
+                Keluar Sesi Proteksi
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
+            <div className="flex flex-col gap-2 lg:col-span-1">
+              <p className="px-3 text-xs font-bold tracking-wider text-slate-400 uppercase mb-2">
+                Materi Pembelajaran
+              </p>
+              <button
+                onClick={() => setActiveTab('overview')}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition duration-200 border-l-4 ${
+                  activeTab === 'overview'
+                    ? 'bg-blue-50 text-blue-700 border-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 border-transparent hover:text-slate-900'
+                }`}
+              >
+                <Icons.Target />
+                <span>Definisi & Esensi HPO</span>
+              </button>
+              
+              <button
+                onClick={() => setActiveTab('triple')}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition duration-200 border-l-4 ${
+                  activeTab === 'triple'
+                    ? 'bg-blue-50 text-blue-700 border-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 border-transparent hover:text-slate-900'
+                }`}
+              >
+                <Icons.Compass />
+                <span>The Triple Bottom Line</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('scores')}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition duration-200 border-l-4 ${
+                  activeTab === 'scores'
+                    ? 'bg-blue-50 text-blue-700 border-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 border-transparent hover:text-slate-900'
+                }`}
+              >
+                <Icons.Award />
+                <span>6 Akronim SCORES™</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('leadership')}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition duration-200 border-l-4 ${
+                  activeTab === 'leadership'
+                    ? 'bg-blue-50 text-blue-700 border-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 border-transparent hover:text-slate-900'
+                }`}
+              >
+                <Icons.Heart />
+                <span>Kepemimpinan Pelayan</span>
+              </button>
+
+              <div className="mt-6 rounded-2xl bg-amber-50/70 border border-amber-100 p-4 text-amber-900">
+                <span className="text-xl font-serif text-amber-400">“</span>
+                <p className="text-xs italic font-serif leading-relaxed text-amber-800">
+                  Profit is the applause you get for taking care of your customers and creating a motivating environment for your people.
+                </p>
+                <span className="block text-right text-[10px] font-mono font-semibold tracking-wider text-amber-600 mt-2 uppercase">
+                  — KEN BLANCHARD
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-3">
+              <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:p-8">
+                {activeTab === 'overview' && (
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                        {hpoDetailedDescription.title}
+                      </h2>
+                      <p className="text-sm font-mono text-slate-400 uppercase tracking-widest">
+                        Definisi & Filosofi Dasar
+                      </p>
+                    </div>
+                    
+                    <p className="text-slate-600 leading-relaxed text-lg">
+                      {hpoDetailedDescription.overview}
+                    </p>
+
+                    <div className="border-l-4 border-blue-500 bg-blue-50/40 p-4 rounded-r-xl">
+                      <p className="text-sm text-slate-900 font-medium leading-relaxed italic">
+                        &quot;Menciptakan organisasi berkinerja tinggi tidak melulu berbicara tentang keajaiban teknik manajemen, melainkan tentang keselarasan kepemimpinan, kepuasan manusia, dan pembebasan daya inovasi kolektif.&quot;
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                      <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+                        <span className="font-mono text-xs font-bold text-blue-600 uppercase tracking-wider block mb-1">Ciri Pokok</span>
+                        <h4 className="font-semibold text-slate-950">Fokus Berkelanjutan</h4>
+                        <p className="text-xs text-slate-500 mt-1">HPO mempertahankan keunggulan dalam lintasan waktu jangka panjang, bukan sekadar letupan keuntungan sesaat.</p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/50">
+                        <span className="font-mono text-xs font-bold text-blue-600 uppercase tracking-wider block mb-1">Metrik Ganda</span>
+                        <h4 className="font-semibold text-slate-950">Hasil Unggul &amp; Kepuasan Manusia</h4>
+                        <p className="text-xs text-slate-500 mt-1">Kinerja yang hebat berjalan selaras dengan rasa dihargai, dihargai tinggi, dan komitmen tinggi setiap pekerja.</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'triple' && (
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                        {hpoDetailedDescription.tripleBottomLine.title}
+                      </h2>
+                      <p className="text-slate-600 leading-relaxed">
+                        {hpoDetailedDescription.tripleBottomLine.description}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {hpoDetailedDescription.tripleBottomLine.items.map((item, idx) => (
+                        <div key={idx} className="flex gap-4 rounded-xl border border-slate-200 p-5 bg-gradient-to-r hover:from-blue-50/20 hover:to-transparent transition duration-200">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 font-mono font-bold text-sm">
+                            0{idx + 1}
+                          </div>
+                          <div className="space-y-1">
+                            <h4 className="font-bold text-slate-900">{item.label}</h4>
+                            <p className="text-sm text-slate-500 leading-relaxed">{item.description}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'scores' && (
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                        {hpoDetailedDescription.scoresAcronym.title}
+                      </h2>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                        {hpoDetailedDescription.scoresAcronym.description}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {hpoDetailedDescription.scoresAcronym.items.map((item, idx) => (
+                        <div key={idx} className="rounded-xl border border-slate-200 p-5 hover:bg-blue-50/10 hover:shadow-md transition duration-200 flex flex-col justify-between space-y-3 bg-white">
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-white font-mono font-extrabold text-lg">
+                                {item.code}
+                              </span>
+                              <span className="font-mono text-xs font-bold text-blue-600 tracking-wider">
+                                ELEMENT {idx + 1}
+                              </span>
+                            </div>
+                            <h4 className="font-bold text-slate-950 font-sans tracking-tight leading-snug">
+                              {item.name}
+                            </h4>
+                            <p className="text-xs font-medium text-slate-400">
+                              {item.translation}
+                            </p>
+                            <p className="text-xs text-slate-500 leading-relaxed mt-2">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'leadership' && (
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                        {hpoDetailedDescription.leadershipEngine.title}
+                      </h2>
+                      <p className="text-slate-600 leading-relaxed">
+                        {hpoDetailedDescription.leadershipEngine.description}
+                      </p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {hpoDetailedDescription.leadershipEngine.points.map((point, idx) => {
+                        const [title, desc] = point.split(":");
+                        return (
+                          <div key={idx} className="flex gap-3 items-start">
+                            <span className="flex h-6 w-6 mt-0.5 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                              <Icons.Star />
+                            </span>
+                            <p className="text-slate-600 text-sm leading-relaxed">
+                              <strong className="text-slate-900 font-semibold">{title}:</strong>
+                              {desc}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-8 rounded-2xl bg-slate-900 p-6 text-white flex flex-col md:flex-row gap-4 items-center justify-between">
+                      <div className="space-y-1">
+                        <span className="text-xs uppercase font-mono tracking-widest text-slate-400 block font-bold">Kuesioner HPO</span>
+                        <h4 className="font-bold text-lg font-sans">Siap mengukur skor HPO organisasi Anda?</h4>
+                        <p className="text-xs text-slate-400">Gunakan instrumen kuesioner SCORES dengan standardisasi buku asli.</p>
+                      </div>
+                      <div className="shrink-0">
+                        <button
+                          onClick={onNavigateToSurvey}
+                          className="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wider text-white inline-flex items-center gap-1.5 transition cursor-pointer hover:shadow-md active:scale-95 border-none"
+                        >
+                          Mulai Pengukuran Resmi <Icons.ChevronRight />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- COMPONENT 2: HPOSurvey ---
+    function HPOSurvey({ evaluations, onSaveEvaluation, onClearEvaluations, onDeleteEvaluation, remainingAccesses, onExitSession, isSessionUnlocked }) {
+      const [identity, setIdentity] = useState({ name: '', position: '', company: '' });
+      
+      const initialResponses = () => {
+        const defaultResp = {};
+        for (let i = 1; i <= 14; i++) {
+           defaultResp[i] = 4;
+        }
+        return defaultResp;
+      };
+
+      const [responses, setResponses] = useState(initialResponses);
+      const [showInstructions, setShowInstructions] = useState(true);
+      const [errorFeedback, setErrorFeedback] = useState(null);
+      const [saveSuccess, setSaveSuccess] = useState(false);
+
+      const handleScoreChange = (qId, val) => {
+        setResponses(prev => ({ ...prev, [qId]: val }));
+        setErrorFeedback(null);
+      };
+
+      const calculateTemporaryResults = () => {
+        let totals = 0;
+        const results = scoreCategories.map(cat => {
+          const qScores = cat.questions.map(q => responses[q.id] || 4);
+          const scoreSum = qScores.reduce((a, b) => a + b, 0);
+          totals += scoreSum;
+          const interpretation = getInterpretation(scoreSum);
+          return {
+            code: cat.code,
+            title: cat.title,
+            score: scoreSum,
+            ...interpretation
+          };
+        });
+
+        const averageScore = Number((totals / scoreCategories.length).toFixed(1));
+        return { results, overallScore: totals, averageScore };
+      };
+
+      const { results: tempResults, overallScore: tempTotal } = calculateTemporaryResults();
+
+      const handleResetSurvey = () => {
+        setIdentity({ name: '', position: '', company: '' });
+        setResponses(initialResponses());
+        setErrorFeedback(null);
+        setSaveSuccess(false);
+      };
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        if (!identity.name.trim() || !identity.position.trim() || !identity.company.trim()) {
+          setErrorFeedback("Mohon lengkapi identitas responden (Nama, Jabatan, dan Asal Perusahaan) sebelum menyimpan skoring.");
+          return;
+        }
+
+        const averageScore = Number((tempTotal / scoreCategories.length).toFixed(1));
+        let overallStatusIndo = 'Rata-rata';
+        let overallAnalysis = '';
+
+        if (averageScore >= 12) {
+          overallStatusIndo = 'Kinerja Tinggi (HPO)';
+          overallAnalysis = `Organisasi di bawah penilaian responden ${identity.name} tergolong menunjukkan standar HPO (High Performing Organization) yang luar biasa di sekeliling model SCORES.`;
+        } else if (averageScore >= 9) {
+          overallStatusIndo = 'Rata-rata (Sedang)';
+          overallAnalysis = `Organisasi di bawah penilaian responden ${identity.name} teridentifikasi memiliki pondasi kerja rata-rata yang stabil, namun masih memiliki rintangan laten di beberapa elemen SCORES utama.`;
+        } else {
+          overallStatusIndo = 'Butuh Perbaikan Segera';
+          overallAnalysis = `Organisasi di bawah penilaian responden ${identity.name} berada pada performa terbatas kuesioner. Dibutuhkan upaya intervensi manajemen kritis untuk merestrukturisasi sistem internal.`;
+        }
+
+        const mappedCategoryResults = scoreCategories.map(cat => {
+          const qScores = cat.questions.map(q => responses[q.id]);
+          const scoreSum = qScores.reduce((a, b) => a + b, 0);
+          const interpretation = getInterpretation(scoreSum);
+          const detailedAnalysis = generateInterpretationText(cat.code === "S" && cat.id === "S1" ? "S" : cat.code, scoreSum);
+          
+          return {
+            code: cat.code,
+            title: cat.title,
+            score: scoreSum,
+            status: interpretation.status,
+            statusIndo: interpretation.statusIndo,
+            analysis: detailedAnalysis
+          };
+        });
+
+        const newEvaluation = {
+          id: `eval-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          timestamp: new Date().toLocaleDateString('id-ID', {
+            year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+          }),
+          respondent: { ...identity },
+          responses: { ...responses },
+          categoryResults: mappedCategoryResults,
+          overallScore: tempTotal,
+          overallStatus: overallStatusIndo,
+          overallAnalysis
+        };
+
+        onSaveEvaluation(newEvaluation);
+        setSaveSuccess(true);
+        setErrorFeedback(null);
+
+        setTimeout(() => {
+          const el = document.getElementById('saved-history-table');
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }, 300);
+      };
+
+      const getOverallBadgeClass = (avg) => {
+        if (avg >= 12) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (avg >= 9) return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      };
+
+      return (
+        <div className="space-y-8" id="hpo-survey-root">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
+              Kuesioner Diagnosis HPO SCORES™
+            </h2>
+            <p className="text-sm text-slate-500 max-w-3xl">
+              Gunakan modul kuesioner ini untuk merekam potret kesiapan organisasi atau unit kerja di sekeliling 6 elemen utama SCORES dan elemen Kepemimpinan Pelayan.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-5 shadow-sm space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest text-white uppercase font-mono">
+                  Sesi Proteksi Elemen-2 Aktif
+                </span>
+                <div className="text-slate-900 font-bold text-sm md:text-base flex items-center gap-2">
+                  <span>Status Lisensi:</span>
+                  {remainingAccesses === -1 ? (
+                    <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-mono border border-emerald-200">UNLIMITED (Imanasadmin)</span>
+                  ) : (
+                    <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md font-mono border border-blue-200">{remainingAccesses} Sesi Tersisa</span>
+                  )}
+                </div>
+              </div>
+              {isSessionUnlocked && onExitSession && (
+                <button
+                  type="button"
+                  onClick={onExitSession}
+                  className="flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-4 py-2.5 transition border-none cursor-pointer"
+                >
+                  <Icons.LogOut /> Keluar Sesi Proteksi
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <button
+              onClick={() => setShowInstructions(!showInstructions)}
+              className="flex w-full items-center justify-between font-bold text-slate-900 text-sm md:text-base cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Icons.Info />
+                Petunjuk Pengisian Kuesioner (Klik untuk Membuka/Menutup)
+              </span>
+              {showInstructions ? <Icons.ChevronUp /> : <Icons.ChevronDown />}
+            </button>
+            
+            {showInstructions && (
+              <div className="mt-4 border-t border-slate-50 pt-4 text-xs md:text-sm text-slate-500 space-y-3 leading-relaxed">
+                <p>1. Identitas Responden: Lengkapi nama, jabatan, dan asal instansi/perusahaan secara objektif.</p>
+                <p>2. Skala Pilihan: Berikan nilai Anda dari rentang skor 1 hingga 7 sesuai kondisi riil organisasi:</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-7 pt-1 font-mono text-[10px] text-center">
+                  <div className="rounded border border-slate-100 p-1.5 bg-slate-50">1 Sangat Tidak Setuju</div>
+                  <div className="rounded border border-slate-100 p-1.5 bg-slate-50">2 Tidak Setuju</div>
+                  <div className="rounded border border-slate-100 p-1.5 bg-slate-50">3 Agak Tidak Setuju</div>
+                  <div className="rounded border border-slate-100 p-1.5 bg-slate-50">4 Netral</div>
+                  <div className="rounded border border-slate-100 p-1.5 bg-slate-50">5 Agak Setuju</div>
+                  <div className="rounded border border-slate-100 p-1.5 bg-slate-50">6 Setuju</div>
+                  <div className="rounded border border-slate-100 p-1.5 bg-blue-50 text-blue-700 font-bold border-blue-200">7 Sangat Setuju</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <div className="lg:col-span-2 space-y-6">
+              <form onSubmit={handleSave} className="space-y-6">
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                  <h3 className="text-base font-bold text-slate-900 border-b pb-2 flex items-center gap-1.5">
+                    <Icons.User /> Identitas Responden
+                  </h3>
+                  
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-500">Nama Responden</label>
+                      <input
+                        type="text"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-4 text-sm font-medium focus:border-blue-500 focus:bg-white focus:outline-none"
+                        placeholder="Masukkan nama Anda"
+                        value={identity.name}
+                        onChange={e => setIdentity(prev => ({ ...prev, name: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-500">Jabatan</label>
+                      <input
+                        type="text"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-4 text-sm font-medium focus:border-blue-500 focus:bg-white focus:outline-none"
+                        placeholder="Contoh: Manager HRD"
+                        value={identity.position}
+                        onChange={e => setIdentity(prev => ({ ...prev, position: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-slate-500">Asal Perusahaan</label>
+                      <input
+                        type="text"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 px-4 text-sm font-medium focus:border-blue-500 focus:bg-white focus:outline-none"
+                        placeholder="Nama Instansi/Perusahaan"
+                        value={identity.company}
+                        onChange={e => setIdentity(prev => ({ ...prev, company: e.target.value }))}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  {scoreCategories.map((category, catIdx) => (
+                    <div key={category.id} className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white font-mono font-bold text-xs">
+                              {category.code}
+                            </span>
+                            <h4 className="text-sm font-extrabold text-slate-900">
+                              {category.fullTitle}
+                            </h4>
+                          </div>
+                          <p className="text-xs text-slate-400 leading-relaxed max-w-xl">
+                            {category.description}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <span className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-bold border ${
+                            category.questions.map(q => responses[q.id] || 4).reduce((a,b)=>a+b,0) >= 12
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                              : category.questions.map(q => responses[q.id] || 4).reduce((a,b)=>a+b,0) >= 9
+                              ? 'bg-amber-50 text-amber-700 border-amber-100'
+                              : 'bg-rose-50 text-rose-700 border-rose-100'
+                          }`}>
+                            Skor: {category.questions.map(q => responses[q.id] || 4).reduce((a,b)=>a+b,0)} / 14
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-5 pt-2">
+                        {category.questions.map((q, qSubIdx) => (
+                          <div key={q.id} className="space-y-3">
+                            <p className="text-xs md:text-sm font-bold text-slate-700 leading-relaxed flex gap-2">
+                              <span className="text-blue-600 font-bold shrink-0">{catIdx * 2 + qSubIdx + 1}.</span>
+                              <span>{q.text}</span>
+                            </p>
+                            
+                            <div className="flex items-center justify-between gap-1 md:gap-2">
+                              {[1, 2, 3, 4, 5, 6, 7].map(val => (
+                                <button
+                                  key={val}
+                                  type="button"
+                                  onClick={() => handleScoreChange(q.id, val)}
+                                  className={`flex-1 rounded-xl py-2 text-center text-xs font-bold font-mono border transition-all cursor-pointer ${
+                                    responses[q.id] === val
+                                      ? 'bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-500/20 scale-105'
+                                      : 'bg-slate-50 text-slate-500 border-slate-100 hover:bg-slate-100 hover:text-slate-800'
+                                  }`}
+                                >
+                                  <span className="block text-[11px] sm:text-xs">{val}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {errorFeedback && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
+                    <Icons.AlertCircle />
+                    <p className="leading-relaxed">{errorFeedback}</p>
+                  </div>
+                )}
+
+                {saveSuccess && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800">
+                    <Icons.CheckCircle2 />
+                    <p className="leading-relaxed">
+                      Data skoring kuesioner dari responden <strong>{identity.name} ({identity.position})</strong> berhasil disimpan!
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex gap-4">
+                  <button
+                    type="submit"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-bold text-white py-3 shadow-md transition cursor-pointer md:text-base border border-blue-700"
+                  >
+                    <Icons.Save /> Simpan Hasil Skoring
+                  </button>
+                  
+                  <button
+                    type="button"
+                    onClick={handleResetSurvey}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 hover:text-slate-900 border border-slate-200 text-slate-700 text-sm font-bold px-5 py-3 transition cursor-pointer"
+                  >
+                    <Icons.RotateCcw /> Clear Form
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className="space-y-6">
+              <div className="sticky top-6 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-white shadow-xl space-y-6">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-blue-400 block uppercase">Real-Time</span>
+                  <h3 className="text-lg font-bold tracking-tight">Diagnosis Sementara</h3>
+                  <p className="text-xs text-slate-400">Pratinjau capaian sebelum disimpan resmi.</p>
+                </div>
+
+                <div className="flex flex-col items-center justify-center py-4 bg-slate-950/45 rounded-2xl border border-slate-800">
+                  <span className="text-slate-400 text-xs font-mono uppercase tracking-wider">Total Skor</span>
+                  <span className="text-4xl font-extrabold text-blue-300 font-mono tracking-tight pt-1">
+                    {tempTotal} <span className="text-lg text-slate-500 font-light">/ 98</span>
+                  </span>
+                  <span className="text-xs text-slate-400 mt-1">Rata-rata: <strong className="font-mono text-blue-400 font-bold">{(tempTotal / scoreCategories.length).toFixed(1)}</strong></span>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                  {tempResults.map(res => {
+                    const percent = (res.score / 14) * 100;
+                    let bgBar = 'bg-rose-500';
+                    if (res.score >= 12) bgBar = 'bg-emerald-500';
+                    else if (res.score >= 9) bgBar = 'bg-amber-500';
+
+                    return (
+                      <div key={res.code} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-slate-300">{res.code} — {res.title}</span>
+                          <span className="font-mono font-bold text-slate-200">{res.score} / 14</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                          <div className={`h-full ${bgBar} rounded-full transition-all duration-300`} style={{ width: `${percent}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex justify-between items-center gap-2 pt-2 border-t border-slate-800 text-[10px] text-slate-400">
+                  <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> HPO (12-14)</span>
+                  <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Sedang (9-11)</span>
+                  <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Perlu Perbaikan</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-6" id="saved-history-table">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-slate-900">
+                  Daftar Hasil Pengukuran Responden ({evaluations.length})
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Data tersimpan dalam memori lokal browser. Hasil ini akan diagregasi di halaman 3 secara kumulatif.
+                </p>
+              </div>
+              
+              {evaluations.length > 0 && (
+                <button
+                  onClick={onClearEvaluations}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-100 transition cursor-pointer"
+                >
+                  <Icons.Trash2 /> Hapus Semua Data
+                </button>
+              )}
+            </div>
+
+            {evaluations.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <Icons.AlertCircle />
+                <p className="text-sm font-semibold text-slate-500 mt-2">Belum ada data responden disimpan</p>
+                <p className="text-xs text-slate-400 mt-1">Lengkapi kuesioner kriteria di atas dan simpan hasil evaluasi.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs md:text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b text-slate-500 font-mono text-[10px] tracking-wider uppercase">
+                      <th className="p-3">Nama Responden</th>
+                      <th className="p-3">Jabatan &amp; Perusahaan</th>
+                      <th className="p-3 text-center">Rata-rata Skor</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Tanggal Input</th>
+                      <th className="p-3 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50 text-slate-600 font-medium">
+                    {evaluations.map(item => {
+                      const avg = Number((item.overallScore / scoreCategories.length).toFixed(1));
+                      return (
+                        <tr key={item.id} className="hover:bg-slate-50/50 transition">
+                          <td className="p-3 font-bold text-slate-900">{item.respondent.name}</td>
+                          <td className="p-3">
+                            <div className="font-semibold text-slate-800">{item.respondent.position}</div>
+                            <div className="text-slate-400 text-xs">{item.respondent.company}</div>
+                          </td>
+                          <td className="p-3 text-center font-mono font-bold text-blue-600">
+                            {avg} <span className="text-[10px] text-slate-400 font-normal">/14</span>
+                          </td>
+                          <td className="p-3">
+                            <span className={`inline-flex rounded-lg px-2 py-0.5 text-[10px] font-bold border ${getOverallBadgeClass(avg)}`}>
+                              {item.overallStatus}
+                            </span>
+                          </td>
+                          <td className="p-3 text-slate-400 text-xs">{item.timestamp}</td>
+                          <td className="p-3 text-center">
+                            <button
+                              onClick={() => onDeleteEvaluation(item.id)}
+                              className="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                            >
+                              <Icons.Trash2 />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // --- COMPONENT 3: HPOFinalAnalysis ---
+    function HPOFinalAnalysis({ evaluations, onSaveFinalAnalysis, savedAnalysis, remainingAccesses, onExitSession, isSessionUnlocked }) {
+      const [saveComplete, setSaveComplete] = useState(false);
+      const [isInIframe, setIsInIframe] = useState(false);
+
+      useEffect(() => {
+        try {
+          setIsInIframe(window.self !== window.top);
+        } catch {
+          setIsInIframe(true);
+        }
+      }, []);
+
+      const runAggregateComputation = () => {
+        const totalCount = evaluations.length;
+        if (totalCount === 0) {
+          return {
+            totalRespondents: 0, averageScores: {}, categoryResults: [], overallAverage: 0, overallStatus: 'N/A',
+            finalExecutiveSummary: 'Belum ada responden yang terisi untuk dinalisis secara agregat.',
+          };
+        }
+
+        const categoryAverages = {};
+        scoreCategories.forEach(cat => {
+          let sum = 0;
+          evaluations.forEach(ev => {
+            const qIds = cat.questions.map(q => q.id);
+            const rawSum = qIds.map(id => ev.responses[id] || 4).reduce((a,b)=>a+b, 0);
+            sum += rawSum;
+          });
+          categoryAverages[cat.id] = Number((sum / totalCount).toFixed(1));
+        });
+
+        const categoryResults = scoreCategories.map(cat => {
+          const avgScore = categoryAverages[cat.id];
+          const interpretation = getInterpretation(avgScore);
+          let finalAdvice = "";
+          if (avgScore >= 12) {
+            finalAdvice = `Menunjukkan kekuatan strategis yang solid secara agregat di ${cat.title}. Pertahankan kebiasaan unggul ini dengan memasukkannya dalam orientasi formal pegawai baru.`;
+          } else if (avgScore >= 9) {
+            finalAdvice = `Capaian sedang di ${cat.title}. Peluang perbaikan mencakup penyelarasan indikator sasaran serta peningkatan frekuensi training pendukung.`;
+          } else {
+            finalAdvice = `Terdapat kerapuhan sistemik di ${cat.title} secara agregat. Diperlukan intervensi manajemen kuratif yang holistik secepat mungkin.`;
+          }
+
+          return {
+            code: cat.code, title: cat.title, avgScore, status: interpretation.status, statusIndo: interpretation.statusIndo, analysis: finalAdvice
+          };
+        });
+
+        const scoreSumTotals = Object.values(categoryAverages).reduce((a, b) => a + b, 0);
+        const overallAverage = Number((scoreSumTotals / scoreCategories.length).toFixed(1));
+
+        let overallStatusIndo = 'Rata-rata (Standar)';
+        let executiveSummaryText = '';
+
+        if (overallAverage >= 12) {
+          overallStatusIndo = 'Kinerja Tinggi (HPO)';
+          executiveSummaryText = `Berdasarkan komparasi data penilaian agregat dari seluruh responden (${totalCount} orang), organisasi secara mantap diklasifikasikan sebagai High Performing Organization (HPO). Nilai-nilai budaya kerja, keterbukaan informasi, komitmen pelayanan legendaris, serta semangat kepemimpinan pelayan telah terinternalisasi secara padu. Prioritas saat ini adalah menduplikasi budaya ini ke unit eksternal serta memperkuat ketahanan kultural organisasi (Embed & Extend).`;
+        } else if (overallAverage >= 9) {
+          overallStatusIndo = 'Rata-rata (Standar)';
+          executiveSummaryText = `Berdasarkan komparasi data penilaian agregat dari seluruh responden (${totalCount} orang), kinerja organisasi teridentifikasi berada di tingkat Sedang. Meskipun sistem dan struktur sudah berjalan stabil secara prosedural, organisasi masih memiliki beberapa titik kerentanan kritis (terutama di area dengan rata-rata skor di bawah 9-11). Manajemen disarankan meningkatkan inisiatif partisipatif serta melatih para penyelia lapangan agar mengadopsi model kepemimpinan pelayan yang memprioritaskan dukungan nyata.`;
+        } else {
+          overallStatusIndo = 'Butuh Perbaikan Kritis';
+          executiveSummaryText = `Berdasarkan komparasi data laporan agregat (${totalCount} orang), nilai rata-rata keseluruhan yang diraih organisasi berada dalam rentang risiko kritis. Hal ini menandakan adanya tumpukan hambatan birokrasi, ketiadaan visi pemandu yang selaras, serta kegagalan gaya kepemimpinan yang berpotensi menurunkan tingkat loyalitas staf dan kepuasan pelanggan secara drastis. Diperlukan proses diagnosis ulang komparatif, peningkatan dialog keterbukaan informasi, serta perombakan prosedur kerja standar (curative intervention).`;
+        }
+
+        const averageScoresMap = {};
+        scoreCategories.forEach(cat => {
+          averageScoresMap[cat.id] = categoryAverages[cat.id];
+        });
+
+        return {
+          totalRespondents: totalCount, averageScores: averageScoresMap, categoryResults, overallAverage, overallStatus: overallStatusIndo, finalExecutiveSummary: executiveSummaryText
+        };
+      };
+
+      const computedAnalysis = runAggregateComputation();
+
+      const handlePrintPDF = () => {
+        window.print();
+      };
+
+      const handleSaveToApp = () => {
+        const savedPayload = {
+          ...computedAnalysis,
+          savedAt: new Date().toLocaleDateString('id-ID', {
+            year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+          })
+        };
+        onSaveFinalAnalysis(savedPayload);
+        setSaveComplete(true);
+        setTimeout(() => setSaveComplete(false), 4000);
+      };
+
+      if (evaluations.length === 0) {
+        return (
+          <div className="space-y-6">
+            {isSessionUnlocked && onExitSession && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 text-xs font-semibold text-blue-900 leading-relaxed">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm">🔑</span>
+                  <span><strong>Status Sesi Terproteksi Aktif (Halaman 3):</strong> Anda dapat mengakses seluruh halaman fitur diagnostic. Jika tidak aktif lebih dari 30 detik atau layar ditutup, sesi akan dikunci demi keamanan.</span>
+                </div>
+                <button
+                  onClick={onExitSession}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-white font-bold transition border-none cursor-pointer text-xs shrink-0"
+                >
+                  <Icons.LogOut /> Keluar Sesi Proteksi
+                </button>
+              </div>
+            )}
+            <div className="rounded-2xl border border-slate-105 bg-white p-8 text-center shadow-sm space-y-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-50 text-slate-400 mx-auto">
+                <Icons.AlertCircle />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900">Belum Ada Data Responden Untuk Dianalisis</h3>
+                <p className="text-sm text-slate-500 max-w-md mx-auto">
+                  Silakan masukkan dan simpan skoring kuesioner dari minimal 1 (satu) responden pada Tab halaman 2 terlebih dahulu untuk menghasilkan analisis agregat ini.
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      const getStatusBadgeClass = (score) => {
+        if (score >= 12) return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+        if (score >= 9) return 'bg-amber-50 text-amber-700 border-amber-100';
+        return 'bg-rose-50 text-rose-700 border-rose-100';
+      };
+
+      return (
+        <div className="space-y-8" id="hpo-final-analysis-root">
+          {isSessionUnlocked && onExitSession && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 text-xs font-semibold text-blue-900 leading-relaxed printable-hide">
+              <div className="flex items-center gap-2">
+                <span className="text-sm">🔑</span>
+                <span><strong>Status Sesi Terproteksi Aktif (Halaman 3):</strong> Anda dapat mengakses seluruh halaman fitur diagnostic.</span>
+              </div>
+              <button
+                onClick={onExitSession}
+                className="flex items-center gap-1.5 px-3 py-2 bg-rose-600 hover:bg-rose-500 rounded-xl text-white font-bold transition border-none cursor-pointer text-xs shrink-0"
+              >
+                <Icons.LogOut /> Keluar Sesi Proteksi
+              </button>
+            </div>
+          )}
+          
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4 printable-hide">
+            <div className="space-y-1">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                Analisis Final &amp; Agregat Organisasi
+              </h2>
+              <p className="text-xs text-slate-500">
+                Hasil rata-rata dari seluruh {evaluations.length} responden yang tersimpan dalam aplikasi ini.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleSaveToApp}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2.5 text-xs font-bold text-white transition shadow-sm cursor-pointer border border-blue-700"
+              >
+                <Icons.Save /> Simpan Analisis Final
+              </button>
+              
+              <button
+                onClick={handlePrintPDF}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2.5 text-xs font-bold text-white transition shadow-sm cursor-pointer"
+              >
+                <Icons.Printer /> View / Print PDF Profesional
+              </button>
+            </div>
+          </div>
+
+          {saveComplete && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 transition printable-hide">
+              <Icons.CheckCircle2 />
+              <p>Laporan analisis final agregat komulatif sukses tersimpan di aplikasi ini!</p>
+            </div>
+          )}
+
+          {isInIframe && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 text-xs font-semibold text-amber-900 leading-relaxed printable-hide border-dashed">
+              <p className="flex items-start gap-2">
+                <span>💡</span>
+                <span>
+                  <strong>Petunjuk View / Print PDF:</strong> Jika berjalan di dalam panel pratinjau (iframe), cetak PDF browser mungkin terhambat. Untuk melihat &amp; menyimpan PDF hasil analisis dengan sempurna, klik tombol <strong>&quot;Buka di Tab Baru&quot; (Open in new tab)</strong> di pojok kanan atas layar Anda terlebih dahulu, lalu lakukan cetak dari sana.
+                </span>
+              </p>
+            </div>
+          )}
+
+          <div className="bg-white rounded-3xl border border-slate-100 p-8 shadow-sm space-y-8 printable-report-card">
+            <div className="hidden printable-show border-b-2 border-slate-900 pb-6 mb-6">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono tracking-widest text-blue-600 block uppercase font-bold">LAPORAN OFFISIAL DIAGNOSIK ORGANISASI</span>
+                  <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">High Performing Organization (HPO)</h1>
+                  <p className="text-xs text-slate-500 font-medium">Pengukuran Agregat SCORES™ — Berdasarkan Metode Ken Blanchard</p>
+                </div>
+                <div className="text-right text-xs text-slate-400 space-y-1">
+                  <p className="font-mono">TANGGAL LAPORAN: {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                  <p className="font-bold text-slate-700">TOTAL RESPONDEN: {evaluations.length} ORANG</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+              <div className="md:col-span-1 rounded-2xl bg-slate-900 p-6 text-white flex flex-col justify-between shadow-lg">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono tracking-widest text-blue-400 uppercase">STATUS AGREGAT HPO</span>
+                  <h4 className="text-2xl font-black text-blue-300 tracking-wide">{computedAnalysis.overallStatus}</h4>
+                </div>
+                
+                <div className="space-y-1 pt-6 font-mono border-t border-slate-800">
+                  <p className="text-xs text-slate-400">RATA-RATA NILAI:</p>
+                  <h2 className="text-4xl font-extrabold text-white">{computedAnalysis.overallAverage} <span className="text-xs font-normal text-slate-500">/ 14</span></h2>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 rounded-2xl bg-blue-50/40 border border-blue-100 p-6 flex flex-col justify-between">
+                <div className="space-y-2 text-xs md:text-sm text-slate-600 leading-relaxed">
+                  <h4 className="text-xs uppercase font-mono font-bold tracking-widest text-blue-950 flex items-center gap-1">
+                    <Icons.Sparkles /> Ringkasan Eksekutif Komulatif
+                  </h4>
+                  <p className="font-semibold text-slate-700">{computedAnalysis.finalExecutiveSummary}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                <Icons.Award /> Capaian per Elemen Model SCORES™
+              </h3>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {computedAnalysis.categoryResults.map(res => {
+                  const percent = (res.avgScore / 14) * 100;
+                  let bgBar = 'bg-rose-500';
+                  if (res.avgScore >= 12) bgBar = 'bg-emerald-500';
+                  else if (res.avgScore >= 9) bgBar = 'bg-amber-500';
+
+                  return (
+                    <div key={res.title} className="rounded-xl border border-slate-100 p-5 bg-white space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white font-mono font-bold text-[10px]">
+                            {res.code}
+                          </span>
+                          <h4 className="font-bold text-slate-900 text-xs sm:text-sm pt-1">{res.title}</h4>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <span className="font-mono text-sm font-bold text-slate-900">{res.avgScore} / 14</span>
+                          <span className={`block rounded-lg px-2 py-0.5 text-[9px] font-bold border mt-1 ${getStatusBadgeClass(res.avgScore)}`}>
+                            {res.statusIndo}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div className={`h-full ${bgBar} rounded-full`} style={{ width: `${percent}%` }} />
+                      </div>
+
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        {res.analysis}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {savedAnalysis && (
+              <div className="rounded-2xl border border-dashed border-slate-200 p-5 space-y-2 bg-slate-50/50 printable-hide">
+                <h4 className="text-xs uppercase font-mono font-bold text-slate-500">Arsip Analisis Terakhir</h4>
+                <div className="flex flex-wrap gap-4 text-xs text-slate-500">
+                  <p>Rata-rata: <strong className="font-bold text-slate-900">{savedAnalysis.overallAverage} / 14</strong></p>
+                  <p>Status: <strong className="font-bold text-slate-900">{savedAnalysis.overallStatus}</strong></p>
+                  <p>Waktu Penyimpanan: <strong className="font-bold text-slate-900">{savedAnalysis.savedAt}</strong></p>
+                </div>
+              </div>
+            )}
+
+            <div className="hidden printable-show pt-12">
+              <div className="flex justify-between items-end">
+                <div className="space-y-1 text-slate-400 text-xs">
+                  <p>Diagnosis diproses secara otomatis oleh sistem</p>
+                  <p>HPO SCORES Analyzer Suite.</p>
+                </div>
+                <div className="text-center w-60 border-t border-slate-300 pt-3">
+                  <p className="text-xs font-semibold text-slate-900">Analisis Direktur / Konsultan Utama</p>
+                  <div className="h-16" />
+                  <p className="border-t border-slate-300 text-slate-800 text-xs font-bold pt-1"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      const [activePage, setActiveTab] = useState('info');
+      
+      const [remainingAccesses, setRemainingAccesses] = useState(() => {
+        try {
+          const saved = localStorage.getItem('hpo_remaining_access_v1');
+          return saved ? parseInt(saved, 10) : 0;
+        } catch {
+          return 0;
+        }
+      });
+
+      const [lastLicenseType, setLastLicenseType] = useState(() => {
+        try {
+          const saved = localStorage.getItem('hpo_last_license_type_v1');
+          return saved || 'trial';
+        } catch {
+          return 'trial';
+        }
+      });
+
+      useEffect(() => {
+        localStorage.setItem('hpo_last_license_type_v1', lastLicenseType);
+      }, [lastLicenseType]);
+
+      const [passwordInput, setPasswordInput] = useState('');
+      const [passwordError, setPasswordError] = useState('');
+      const [passwordSuccess, setPasswordSuccess] = useState('');
+
+      const [isSessionUnlocked, setIsSessionUnlocked] = useState(() => {
+        try {
+          const saved = localStorage.getItem('hpo_remaining_access_v1');
+          const isUnlimited = saved ? parseInt(saved, 10) === -1 : false;
+          if (isUnlimited) return false;
+
+          const exitTimeStr = localStorage.getItem('hpo_exit_timestamp');
+          if (exitTimeStr) {
+            const exitTime = parseInt(exitTimeStr, 10);
+            const elapsed = (Date.now() - exitTime) / 1000;
+            if (elapsed <= 30 && elapsed >= 0) {
+              return true;
+            }
+          }
+          return false;
+        } catch {
+          return false;
+        }
+      });
+
+      const isUnlockedRef = useRef(false);
+      useEffect(() => {
+        isUnlockedRef.current = isSessionUnlocked;
+      }, [isSessionUnlocked]);
+
+      const remainingAccessesRef = useRef(remainingAccesses);
+      useEffect(() => {
+        remainingAccessesRef.current = remainingAccesses;
+      }, [remainingAccesses]);
+
+      useEffect(() => {
+        const handleSwitchAway = () => {
+          if (!isUnlockedRef.current) return;
+          localStorage.setItem('hpo_exit_timestamp', Date.now().toString());
+          if (remainingAccessesRef.current === -1) return;
+
+          setIsSessionUnlocked(false);
+          isUnlockedRef.current = false;
+          
+          setRemainingAccesses(prev => {
+            if (prev > 0) return Math.max(0, prev - 1);
+            return prev;
+          });
+        };
+
+        const handleReturn = () => {
+          if (isUnlockedRef.current) {
+            const exitTimeStr = localStorage.getItem('hpo_exit_timestamp');
+            if (exitTimeStr) {
+              const exitTime = parseInt(exitTimeStr, 10);
+              const elapsed = (Date.now() - exitTime) / 1000;
+              if (elapsed > 30) {
+                setIsSessionUnlocked(false);
+                isUnlockedRef.current = false;
+                localStorage.removeItem('hpo_exit_timestamp');
+              }
+            }
+          }
+        };
+
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === 'hidden') handleSwitchAway();
+          else if (document.visibilityState === 'visible') handleReturn();
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('blur', handleSwitchAway);
+        window.addEventListener('focus', handleReturn);
+        window.addEventListener('beforeunload', handleSwitchAway);
+
+        handleReturn();
+
+        return () => {
+          document.removeEventListener('visibilitychange', handleVisibilityChange);
+          window.removeEventListener('blur', handleSwitchAway);
+          window.removeEventListener('focus', handleReturn);
+          window.removeEventListener('beforeunload', handleSwitchAway);
+        };
+      }, []);
+
+      const handleExitSession = () => {
+        if (window.confirm("Apakah Anda yakin ingin keluar dari Akses Terproteksi saat ini?")) {
+          setIsSessionUnlocked(false);
+          isUnlockedRef.current = false;
+          setPasswordSuccess('');
+          setPasswordError('');
+          setPasswordInput('');
+          localStorage.removeItem('hpo_exit_timestamp');
+          if (activePage !== 'info') setActiveTab('info');
+        }
+      };
+
+      useEffect(() => {
+        if (!isSessionUnlocked && activePage === 'final') {
+          setActiveTab('survey');
+        }
+      }, [isSessionUnlocked, activePage]);
+
+      useEffect(() => {
+        if (remainingAccesses === 0 && isSessionUnlocked) {
+          setIsSessionUnlocked(false);
+          isUnlockedRef.current = false;
+        }
+      }, [remainingAccesses, isSessionUnlocked]);
+
+      useEffect(() => {
+        localStorage.setItem('hpo_remaining_access_v1', remainingAccesses.toString());
+        if (lastLicenseType && lastLicenseType !== 'Imanasadmin') {
+          localStorage.setItem(`hpo_remaining_${lastLicenseType}_v1`, remainingAccesses.toString());
+        }
+      }, [remainingAccesses, lastLicenseType]);
+
+      const [evaluations, setEvaluations] = useState(() => {
+        try {
+          const saved = localStorage.getItem('hpo_evaluations_v1');
+          return saved ? JSON.parse(saved) : [];
+        } catch {
+          return [];
+        }
+      });
+
+      const [savedAnalysis, setSavedAnalysis] = useState(() => {
+        try {
+          const saved = localStorage.getItem('hpo_saved_final_analysis_v1');
+          return saved ? JSON.parse(saved) : null;
+        } catch {
+          return null;
+        }
+      });
+
+      useEffect(() => {
+        localStorage.setItem('hpo_evaluations_v1', JSON.stringify(evaluations));
+      }, [evaluations]);
+
+      useEffect(() => {
+        if (savedAnalysis) {
+          localStorage.setItem('hpo_saved_final_analysis_v1', JSON.stringify(savedAnalysis));
+        } else {
+          localStorage.removeItem('hpo_saved_final_analysis_v1');
+        }
+      }, [savedAnalysis]);
+
+      const handleSaveEvaluation = (newEval) => {
+        setEvaluations(prev => [...prev, newEval]);
+      };
+
+      const handleClearEvaluations = () => {
+        if (window.confirm("Apakah Anda yakin ingin menghapus semua rekam data responden yang tersimpan di aplikasi ini?")) {
+          setEvaluations([]);
+          setSavedAnalysis(null);
+        }
+      };
+
+      const handleDeleteEvaluation = (id) => {
+        setEvaluations(prev => prev.filter(item => item.id !== id));
+      };
+
+      const handleSaveFinalAnalysis = (analysis) => {
+        setSavedAnalysis(analysis);
+      };
+
+      const handleTabChange = (targetTab) => {
+        if (targetTab === 'survey') {
+          if (isSessionUnlocked && (remainingAccesses > 0 || remainingAccesses === -1)) {
+            if (activePage !== 'survey') {
+              setRemainingAccesses(prev => {
+                if (prev === -1) return -1;
+                return Math.max(0, prev - 1);
+              });
+            }
+          }
+        }
+        if (targetTab === 'final' && !isSessionUnlocked) return;
+        setActiveTab(targetTab);
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col pt-[76px] antialiased" id="app-viewport">
+          <header className="fixed top-0 left-0 right-0 h-[76px] z-50 bg-slate-900 text-white px-4 sm:px-8 py-4 flex justify-between items-center border-b border-slate-800 shadow-md printable-hide">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center font-bold text-lg italic text-white">S</div>
+              <div>
+                <h1 className="text-sm md:text-base font-bold tracking-tight leading-tight">
+                  HPO SCORES <span className="text-blue-400 font-light">Analyzer</span>
+                </h1>
+                <p className="text-[9px] font-mono tracking-widest text-slate-400 leading-none">
+                  DIAGNOSTIC SUITE
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <nav className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+                <button
+                  onClick={() => handleTabChange('info')}
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold tracking-tight transition cursor-pointer md:px-3 md:py-1.5 ${
+                    activePage === 'info' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                  }`}
+                >
+                  <Icons.BookOpen />
+                  <span className="hidden sm:inline">1. Deskripsi HPO</span>
+                  <span className="inline sm:hidden">Info</span>
+                </button>
+                
+                <button
+                  onClick={() => handleTabChange('survey')}
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold tracking-tight transition cursor-pointer md:px-3 md:py-1.5 ${
+                    activePage === 'survey' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                  }`}
+                >
+                  {!isSessionUnlocked ? <Icons.Lock className="text-amber-400" /> : <Icons.ClipboardCheck className="text-green-400" />}
+                  <span className="hidden sm:inline">2. Alat Ukur SCORES</span>
+                  <span className="inline sm:hidden">Kuesioner</span>
+                </button>
+
+                <button
+                  onClick={() => handleTabChange('final')}
+                  disabled={!isSessionUnlocked}
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold tracking-tight transition cursor-pointer md:px-3 md:py-1.5 ${
+                    !isSessionUnlocked ? 'opacity-40 cursor-not-allowed text-slate-500' : activePage === 'final' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                  }`}
+                >
+                  {!isSessionUnlocked ? <Icons.Lock /> : <Icons.TrendingUp />}
+                  <span className="hidden sm:inline">3. Analisis Agregat</span>
+                  <span className="inline sm:hidden">Agregat</span>
+                </button>
+              </nav>
+
+              {isSessionUnlocked && (
+                <button
+                  onClick={handleExitSession}
+                  className="flex items-center gap-1.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-450 font-semibold text-xs px-3 py-1.5 md:py-2 transition border border-rose-500/25 cursor-pointer"
+                >
+                  <Icons.LogOut />
+                  <span className="hidden sm:inline">Keluar</span>
+                </button>
+              )}
+            </div>
+          </header>
+
+          <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" id="platform-workspace">
+            {activePage === 'info' && (
+              <HPOExplanation
+                onNavigateToSurvey={() => handleTabChange('survey')}
+                isSessionUnlocked={isSessionUnlocked}
+                onExitSession={handleExitSession}
+              />
+            )}
+
+            {activePage === 'survey' && (
+              <div>
+                {!isSessionUnlocked ? (
+                  <div className="max-w-md mx-auto my-12 bg-white rounded-3xl border border-slate-200 p-8 shadow-xl text-center space-y-6">
+                    <div className="h-16 w-16 mx-auto rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600">
+                      <Icons.KeyRound />
+                    </div>
+                    <div className="space-y-2">
+                      <h2 className="text-xl font-bold tracking-tight text-slate-900">Akses Terproteksi</h2>
+                      <p className="text-sm text-slate-500 leading-relaxed">
+                        Silakan masukkan password lisensi Anda untuk membuka akses ke <strong className="font-bold text-slate-850">Alat Ukur SCORES (Halaman 2)</strong> &amp; <strong className="font-bold text-slate-850">Analisis Agregat (Halaman 3)</strong>.
+                      </p>
+                    </div>
+
+                    {remainingAccesses === 0 && (
+                      <div className="rounded-2xl border border-red-150 bg-red-50 p-4 text-xs font-semibold text-red-950 leading-relaxed text-left space-y-1">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-red-700 tracking-wider uppercase font-mono">
+                          🔴 Akses Terkunci (Limit Tercapai)
+                        </span>
+                        <p className="text-slate-600 text-xs">Sisa sesi akses lisensi Anda pada perangkat ini telah habis.</p>
+                        <p className="text-red-700 font-bold text-sm pt-1">Hubungi 081357997936 untuk mendapatkan akses kembali</p>
+                      </div>
+                    )}
+
+                    <form onSubmit={(e) => {
+                      e.preventDefault();
+                      const trimmed = passwordInput.trim();
+                      
+                      if (trimmed === 'trial') {
+                        const savedTrialStr = localStorage.getItem('hpo_remaining_trial_v1');
+                        const trialRemaining = savedTrialStr !== null ? parseInt(savedTrialStr, 10) : 3;
+                        if (trialRemaining <= 0) {
+                          setPasswordError('Hubungi 081357997936 untuk mendapatkan akses kembali');
+                          setPasswordSuccess('');
+                          return;
+                        }
+                        setIsSessionUnlocked(true);
+                        setRemainingAccesses(trialRemaining);
+                        setLastLicenseType('trial');
+                        localStorage.setItem('hpo_remaining_trial_v1', trialRemaining.toString());
+                        setPasswordSuccess(`Kunci dibuka! Sisa akses: ${trialRemaining}x.`);
+                        setPasswordError('');
+                        setPasswordInput('');
+                      } else if (trimmed === 'HPO') {
+                        const savedHPOStr = localStorage.getItem('hpo_remaining_HPO_v1');
+                        const hpoRemaining = savedHPOStr !== null ? parseInt(savedHPOStr, 10) : 10;
+                        if (hpoRemaining <= 0) {
+                          setPasswordError('Hubungi 081357997936 untuk mendapatkan akses kembali');
+                          setPasswordSuccess('');
+                          return;
+                        }
+                        setIsSessionUnlocked(true);
+                        setRemainingAccesses(hpoRemaining);
+                        setLastLicenseType('HPO');
+                        localStorage.setItem('hpo_remaining_HPO_v1', hpoRemaining.toString());
+                        setPasswordSuccess(`Kunci dibuka! Sisa akses standar: ${hpoRemaining}x.`);
+                        setPasswordError('');
+                        setPasswordInput('');
+                      } else if (trimmed === 'HPO50') {
+                        const savedHPO50Str = localStorage.getItem('hpo_remaining_HPO50_v1');
+                        const hpo50Remaining = savedHPO50Str !== null ? parseInt(savedHPO50Str, 10) : 50;
+                        if (hpo50Remaining <= 0) {
+                          setPasswordError('Hubungi 081357997936 untuk mendapatkan akses kembali');
+                          setPasswordSuccess('');
+                          return;
+                        }
+                        setIsSessionUnlocked(true);
+                        setRemainingAccesses(hpo50Remaining);
+                        setLastLicenseType('HPO50');
+                        localStorage.setItem('hpo_remaining_HPO50_v1', hpo50Remaining.toString());
+                        setPasswordSuccess(`Kunci dibuka! Sisa akses profesional: ${hpo50Remaining}x.`);
+                        setPasswordError('');
+                        setPasswordInput('');
+                      } else if (trimmed === 'Imanasadmin') {
+                        setIsSessionUnlocked(true);
+                        setRemainingAccesses(-1);
+                        setLastLicenseType('Imanasadmin');
+                        setPasswordSuccess('Kunci dibuka! Akses Admin Tanpa Batas aktif.');
+                        setPasswordError('');
+                        setPasswordInput('');
+                      } else if (trimmed === 'pulih') {
+                        const prevType = lastLicenseType || 'trial';
+                        let restoredCount = 3;
+                        let typeLabel = 'Trial (3 Sesi)';
+                        if (prevType === 'HPO') { restoredCount = 10; typeLabel = 'Standar HPO (10 Sesi)'; }
+                        else if (prevType === 'HPO50') { restoredCount = 50; typeLabel = 'Profesional HPO (50 Sesi)'; }
+                        else if (prevType === 'Imanasadmin') { restoredCount = -1; typeLabel = 'Admin (Tanpa Batas)'; }
+                        
+                        if (prevType !== 'Imanasadmin') {
+                          localStorage.setItem(`hpo_remaining_${prevType}_v1`, restoredCount.toString());
+                        }
+                        setIsSessionUnlocked(true);
+                        setRemainingAccesses(restoredCount);
+                        setPasswordSuccess(`Akses berhasil dipulihkan (${typeLabel})!`);
+                        setPasswordError('');
+                        setPasswordInput('');
+                      } else {
+                        setPasswordError('Password tidak beratribut lisensi resmi atau salah.');
+                        setPasswordSuccess('');
+                      }
+                    }} className="space-y-4">
+                      <div className="space-y-1 text-left">
+                        <label className="text-xs font-semibold text-slate-500 font-mono tracking-wider block">PASSWORD LISENSI</label>
+                        <input
+                          type="password"
+                          placeholder="Masukkan password lisensi"
+                          value={passwordInput}
+                          onChange={(e) => setPasswordInput(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-center text-sm"
+                        />
+                      </div>
+
+                      {passwordError && (
+                        <p className="text-xs font-semibold text-red-650 bg-red-50 border border-red-150 px-3 py-2 rounded-lg text-left">
+                          ⚠️ {passwordError}
+                        </p>
+                      )}
+
+                      {passwordSuccess && (
+                        <p className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-150 px-3 py-2 rounded-lg text-left">
+                          ✨ {passwordSuccess}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-bold tracking-wide transition shadow-md cursor-pointer border border-blue-700"
+                      >
+                        Verifikasi Lisensi HPO
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <HPOSurvey
+                    evaluations={evaluations}
+                    onSaveEvaluation={handleSaveEvaluation}
+                    onClearEvaluations={handleClearEvaluations}
+                    onDeleteEvaluation={handleDeleteEvaluation}
+                    remainingAccesses={remainingAccesses}
+                    isSessionUnlocked={isSessionUnlocked}
+                    onExitSession={handleExitSession}
+                  />
+                )}
+              </div>
+            )}
+
+            {activePage === 'final' && (
+              <HPOFinalAnalysis
+                evaluations={evaluations}
+                onSaveFinalAnalysis={handleSaveFinalAnalysis}
+                savedAnalysis={savedAnalysis}
+                remainingAccesses={remainingAccesses}
+                isSessionUnlocked={isSessionUnlocked}
+                onExitSession={handleExitSession}
+              />
+            )}
+
+            <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-center gap-1.5 opacity-90" id="dev-bottom-watermark">
+              <span className="text-[10px] font-mono tracking-wider text-slate-400 font-bold bg-slate-100 px-3 py-1 rounded-lg border border-slate-200 transition duration-150">
+                🛡️ Developed by <span className="font-semibold text-slate-600">Iman N Bajuasijadji</span>
+              </span>
+            </div>
+          </main>
+
+          <footer className="border-t border-slate-100 bg-white py-6 printable-hide">
+            <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8 space-y-1">
+              <p className="text-xs font-mono font-bold tracking-wider text-slate-400">
+                © 2026 HPO SCORES DIAGNOSTIC INSTRUMENT • Developed by Iman N Bajuasijadji
+              </p>
+              <p className="text-[10px] text-slate-400">
+                Diinspirasikan dari model &quot;Leading at a Higher Level&quot; karya Ken Blanchard.
+              </p>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
